@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Morfogénesis Biológica y Álgebra Lineal</title>
+    <script src="https://cdn.jsdelivr.net/npm/plotly.js-dist@4.3.1/plotly.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #0b1120;
+            --card-bg: #162032;
+            --card-alt: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #34d399;
+            --accent-2: #38bdf8;
+            --border: #2c3b52;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.65;
+            padding: 2rem 1rem 4rem;
+        }
+        .container { max-width: 1240px; margin: 0 auto; }
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+        h1 { font-size: 2rem; margin-bottom: 0.5rem; color: var(--accent); }
+        p.subtitle { color: var(--text-muted); max-width: 840px; margin: 0 auto; }
+
+        .controls {
+            background-color: var(--card-bg);
+            padding: 1.5rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            margin-bottom: 1.5rem;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.25rem;
+        }
+        .control-group { display: flex; flex-direction: column; gap: 0.4rem; }
+        label { font-weight: 600; font-size: 0.92rem; }
+        input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+        small { color: var(--text-muted); font-size: 0.8rem; }
+
+        .diag-bar {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.15rem 1.5rem;
+            margin-bottom: 2rem;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 1rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.86rem;
+        }
+        .diag-box {
+            background: var(--card-alt);
+            border-left: 3px solid var(--accent);
+            padding: 0.75rem 1rem;
+            border-radius: 6px;
+        }
+        .diag-box strong { color: #6ee7b7; display: block; margin-bottom: 0.25rem; }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(540px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.15rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+        }
+        .card h2 { font-size: 1.12rem; color: var(--text-main); }
+        .card p.desc { font-size: 0.88rem; color: var(--text-muted); }
+        .plot-box { width: 100%; height: 390px; }
+        .math-note {
+            background-color: var(--card-alt);
+            border-left: 3px solid var(--accent-2);
+            border-radius: 6px;
+            padding: 0.75rem 0.9rem;
+            font-size: 0.86rem;
+            color: #cbd5e1;
+        }
+        .math-note strong { color: var(--text-main); }
+
+        .theory-section {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 2rem;
+        }
+        .theory-header {
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 1rem;
+        }
+        .theory-header h2 { font-size: 1.45rem; color: var(--accent); margin-bottom: 0.35rem; }
+        .theory-header p { color: var(--text-muted); font-size: 0.95rem; }
+        .theory-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+            gap: 1.25rem;
+        }
+        .theory-card {
+            background-color: var(--card-alt);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1.25rem;
+        }
+        .theory-card h3 { font-size: 1.05rem; color: #6ee7b7; margin-bottom: 0.55rem; }
+        .theory-card p { font-size: 0.9rem; color: #cbd5e1; margin-bottom: 0.6rem; }
+        .theory-card ul { padding-left: 1.15rem; font-size: 0.85rem; color: var(--text-muted); }
+        .theory-card li { margin-bottom: 0.35rem; }
+        code.inline-formula {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            background: rgba(15, 23, 42, 0.75);
+            padding: 0.12rem 0.38rem;
+            border-radius: 4px;
+            color: #6ee7b7;
+            font-size: 0.83rem;
+        }
+        @media (max-width: 600px) {
+            .grid { grid-template-columns: 1fr; }
+            .plot-box { height: 320px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Morfogénesis Biológica y Álgebra Lineal</h1>
+        <p class="subtitle">
+            Formación de patrones biológicos (activador-inhibidor en un tejido 2D): matriz Jacobiana local,
+            operador Laplaciano discreto, relación de dispersión por modos propios y compresión SVD de la trayectoria.
+        </p>
+    </header>
+
+    <div class="controls">
+        <div class="control-group">
+            <label for="dRatioSlider">Difusión relativa D<sub>v</sub> / D<sub>u</sub>: <span id="dRatioVal">12.0</span></label>
+            <input type="range" id="dRatioSlider" min="1" max="25" step="0.5" value="12.0">
+            <small>Inestabilidad de Turing: requiere que el inhibidor v difunda más rápido que el activador u.</small>
+        </div>
+        <div class="control-group">
+            <label for="feedSlider">Tasa de alimentación / síntesis (a): <span id="feedVal">0.040</span></label>
+            <input type="range" id="feedSlider" min="0.015" max="0.070" step="0.002" value="0.040">
+            <small>Modifica el equilibrio homogéneo (u*, v*) y la matriz Jacobiana J.</small>
+        </div>
+        <div class="control-group">
+            <label for="killSlider">Tasa de decaimiento / remoción (b): <span id="killVal">0.062</span></label>
+            <input type="range" id="killSlider" min="0.040" max="0.075" step="0.001" value="0.062">
+            <small>Controla la transición entre manchas aisladas, laberintos y extinción.</small>
+        </div>
+        <div class="control-group">
+            <label for="rankSlider">Modos SVD retenidos (k): <span id="rankVal">5</span></label>
+            <input type="range" id="rankSlider" min="1" max="15" step="1" value="5">
+            <small>Aproximación de bajo rango de la matriz espacio-temporal del patrón.</small>
+        </div>
+    </div>
+
+    <div class="diag-bar" id="diagSummary"></div>
+
+    <div class="grid">
+        <div class="card">
+            <h2>1. Concentración del Morfógeno Activador u(x, y, t)</h2>
+            <p class="desc">Campo escalar bidimensional U ∈ ℝ<sup>N×N</sup> tras evolución por reacción-difusión.</p>
+            <div id="plotPattern" class="plot-box"></div>
+            <div class="math-note">
+                <strong>Herramienta (Operador Laplaciano L):</strong> La difusión espacial en una malla se expresa como L u = D<sub>u</sub> (∇²<sub>h</sub> u). Los nodos vecinos se acoplan linealmente mediante diferencias finitas de segundo orden.
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>2. Curva de Dispersión: Eigenvalores vs. Modo Espacial q</h2>
+            <p class="desc">Parte real máxima del eigenvalor de la matriz Jacobiana acoplada J − q² D en función de q².</p>
+            <div id="plotDispersion" class="plot-box"></div>
+            <div class="math-note">
+                <strong>Herramienta (Análisis Espectral de Perturbaciones):</strong> Al proyectar perturbaciones en la base de autofunciones del Laplaciano (con autovalor −q²), cada modo espacial q evoluciona según exp(Re(μ(q)) t). Si Re(μ(q)) &gt; 0 para algún q &gt; 0, emerge un patrón periódico.
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>3. Reconstrucción SVD de Bajo Rango (U<sub>k</sub>)</h2>
+            <p class="desc">Aproximación matricial de la distribución espacial mediante los primeros k valores singulares.</p>
+            <div id="plotSvd" class="plot-box"></div>
+            <div class="math-note">
+                <strong>Herramienta (SVD y Energía de Frobenius):</strong> Aunque la dinámica es no lineal, en un instante dado la matriz U ∈ ℝ<sup>N×N</sup> puede descomponerse en modos separables σ<sub>r</sub> u<sub>r</sub> v<sub>r</sub><sup>T</sup> para evaluar cuánta estructura espacial conserva un truncamiento de rango k.
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>4. Espectro de Valores Singulares σ<sub>r</sub></h2>
+            <p class="desc">Decaimiento de los valores singulares de la matriz del patrón u(x, y).</p>
+            <div id="plotSingular" class="plot-box"></div>
+            <div class="math-note">
+                <strong>Herramienta (Rango Efectivo y Compresión):</strong> Un decaimiento rápido de σ<sub>r</sub> indica patrones regulares o dominados por pocas estructuras; un decaimiento lento refleja texturas complejas y multi-escala.
+            </div>
+        </div>
+    </div>
+
+    <section class="theory-section">
+        <div class="theory-header">
+            <h2>Guía de Herramientas Matemáticas en Biología Matemática</h2>
+            <p>Cómo el álgebra lineal permite predecir la aparición de patrones biológicos a partir de interacciones locales.</p>
+        </div>
+
+        <div class="theory-grid">
+            <div class="theory-card">
+                <h3>1. Matriz Jacobiana del Sistema Local</h3>
+                <p>
+                    Para dos concentraciones de morfógenos <code class="inline-formula">(u, v)</code> con cinética <code class="inline-formula">f(u, v)</code> y <code class="inline-formula">g(u, v)</code>, la linealización alrededor de un equilibrio <code class="inline-formula">(u*, v*)</code> produce:
+                </p>
+                <ul>
+                    <li><strong>Matriz local:</strong> <code class="inline-formula">J = [[∂f/∂u, ∂f/∂v], [∂g/∂u, ∂g/∂v]]</code> evaluada en <code class="inline-formula">(u*, v*)</code>.</li>
+                    <li><strong>Estabilidad homogénea:</strong> Sin difusión, el equilibrio es estable si <code class="inline-formula">Tr(J) &lt; 0</code> y <code class="inline-formula">det(J) &gt; 0</code>.</li>
+                </ul>
+            </div>
+
+            <div class="theory-card">
+                <h3>2. Inestabilidad Difusiva de Turing</h3>
+                <p>
+                    Al añadir difusión <code class="inline-formula">D = diag(D_u, D_v)</code>, un modo espacial con número de onda <code class="inline-formula">q</code> está gobernado por la matriz:
+                </p>
+                <ul>
+                    <li><strong>Matriz modal:</strong> <code class="inline-formula">M(q) = J - q² D</code>.</li>
+                    <li><strong>Paradoja biológica:</strong> La difusión puede desestabilizar un estado homogéneo estable si <code class="inline-formula">D_v ≫ D_u</code>, generando picos localizados de activador rodeados por un halo inhibitorio.</li>
+                </ul>
+            </div>
+
+            <div class="theory-card">
+                <h3>3. Laplaciano Discreto en Mallas 2D</h3>
+                <p>
+                    Vectorizando o trabajando sobre matrices <code class="inline-formula">N × N</code>, el operador de difusión se discretiza mediante el stencil de 5 puntos:
+                </p>
+                <ul>
+                    <li><strong>Operador lineal:</strong> <code class="inline-formula">(∇²_h U)_{i,j} = (U_{i+1,j} + U_{i-1,j} + U_{i,j+1} + U_{i,j-1} - 4 U_{i,j}) / h²</code>.</li>
+                    <li><strong>Propiedad espectral:</strong> Con condiciones de frontera periódicas o de Neumann, sus autofunciones son ondas armónicas ortogonales.</li>
+                </ul>
+            </div>
+
+            <div class="theory-card">
+                <h3>4. SVD en Análisis de Imágenes Biológicas</h3>
+                <p>
+                    La descomposición en valores singulares <code class="inline-formula">U_mat = P Σ Qᵀ</code> aplicada a un mapa de concentración o microscopía:
+                </p>
+                <ul>
+                    <li><strong>Separación de patrones:</strong> Los primeros vectores singulares capturan la orientación y simetría global del tejido.</li>
+                    <li><strong>Varianza acumulada:</strong> <code class="inline-formula">∑_{r=1}^k σ_r² / ∑_{r=1}^N σ_r²</code> mide la fidelidad de reconstrucción con <code class="inline-formula">k</code> modos.</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+</div>
+
+<script>
+const N = 60;
+const h = 1.0;
+const Du = 0.16;
+
+function seededRand(seed) {
+    let s = seed % 2147483647;
+    return () => (s = s * 16807 % 2147483647) / 2147483647;
+}
+
+// Simulación Gray-Scott simplificada de reacción-difusión sobre malla N x N
+function simulateMorphogenesis(dRatio, feed, kill) {
+    const Dv = Du * dRatio;
+    const dt = 0.8;
+    const steps = 420;
+    const rand = seededRand(101);
+
+    // Estado base homogéneo u = 1, v = 0 + perturbación local en el centro y ruido suave
+    let u = Array.from({length: N}, () => new Float64Array(N).fill(1.0));
+    let v = Array.from({length: N}, () => new Float64Array(N).fill(0.0));
+
+    const mid = Math.floor(N / 2);
+    for (let i = mid - 6; i <= mid + 6; i++) {
+        for (let j = mid - 6; j <= mid + 6; j++) {
+            u[i][j] = 0.50;
+            v[i][j] = 0.25;
+        }
+    }
+    for (let i = 0; i < N; i++) {
+        for (let j = 0; j < N; j++) {
+            v[i][j] += (rand() - 0.5) * 0.04;
+        }
+    }
+
+    let nextU = Array.from({length: N}, () => new Float64Array(N));
+    let nextV = Array.from({length: N}, () => new Float64Array(N));
+
+    for (let step = 0; step < steps; step++) {
+        for (let i = 0; i < N; i++) {
+            const up = (i - 1 + N) % N;
+            const dn = (i + 1) % N;
+            for (let j = 0; j < N; j++) {
+                const lf = (j - 1 + N) % N;
+                const rt = (j + 1) % N;
+
+                const uij = u[i][j];
+                const vij = v[i][j];
+
+                const lapU = (u[up][j] + u[dn][j] + u[i][lf] + u[i][rt] - 4 * uij) / (h * h);
+                const lapV = (v[up][j] + v[dn][j] + v[i][lf] + v[i][rt] - 4 * vij) / (h * h);
+
+                const uvv = uij * vij * vij;
+                const du = Du * lapU - uvv + feed * (1.0 - uij);
+                const dv = Dv * lapV + uvv - (feed + kill) * vij;
+
+                nextU[i][j] = Math.max(0, Math.min(1, uij + dt * du));
+                nextV[i][j] = Math.max(0, Math.min(1, vij + dt * dv));
+            }
+        }
+        [u, nextU] = [nextU, u];
+        [v, nextV] = [nextV, v];
+    }
+
+    return { u, v, Dv };
+}
+
+// Jacobiana local alrededor de un punto representativo (u0 = 0.75, v0 = 0.15) para análisis espectral modal
+function dispersionCurve(dRatio, feed, kill) {
+    const Dv = Du * dRatio;
+    const u0 = 0.75;
+    const v0 = 0.15;
+
+    // f(u,v) = -uv^2 + feed*(1-u), g(u,v) = uv^2 - (feed+kill)*v
+    const j11 = -v0 * v0 - feed;
+    const j12 = -2 * u0 * v0;
+    const j21 = v0 * v0;
+    const j22 = 2 * u0 * v0 - (feed + kill);
+
+    const q2Vals = [];
+    const maxReVals = [];
+    let peakQ2 = 0;
+    let peakGrowth = -Infinity;
+
+    for (let k = 0; k <= 80; k++) {
+        const q2 = (k / 80) * 0.6;
+        const a11 = j11 - q2 * Du;
+        const a22 = j22 - q2 * Dv;
+        const tr = a11 + a22;
+        const det = a11 * a22 - j12 * j21;
+        const disc = tr * tr - 4 * det;
+
+        let maxRe;
+        if (disc >= 0) {
+            const r1 = 0.5 * (tr + Math.sqrt(disc));
+            const r2 = 0.5 * (tr - Math.sqrt(disc));
+            maxRe = Math.max(r1, r2);
+        } else {
+            maxRe = 0.5 * tr;
+        }
+
+        q2Vals.push(q2);
+        maxReVals.push(maxRe);
+        if (maxRe > peakGrowth) {
+            peakGrowth = maxRe;
+            peakQ2 = q2;
+        }
+    }
+
+    return { q2Vals, maxReVals, peakQ2, peakGrowth, J: [[j11, j12], [j21, j22]] };
+}
+
+// SVD truncada vía matriz de Gram M^T M y deflación de Hotelling
+function computeSVD(M, maxK) {
+    const C = Array.from({length: N}, () => new Float64Array(N));
+    for (let i = 0; i < N; i++) {
+        for (let j = i; j < N; j++) {
+            let s = 0;
+            for (let r = 0; r < N; r++) s += M[r][i] * M[r][j];
+            C[i][j] = C[j][i] = s;
+        }
+    }
+    const totalEnergy = C.reduce((acc, row, idx) => acc + row[idx], 0) || 1e-12;
+    const singularValues = [];
+    const U = [];
+    const V = [];
+    const C_work = C.map(row => Float64Array.from(row));
+
+    for (let comp = 0; comp < maxK; comp++) {
+        let v = Float64Array.from({length: N}, (_, idx) => Math.cos((idx + 1) * (comp + 1) * 0.2));
+        for (let iter = 0; iter < 40; iter++) {
+            const nextV = new Float64Array(N);
+            for (let i = 0; i < N; i++) {
+                let s = 0;
+                for (let j = 0; j < N; j++) s += C_work[i][j] * v[j];
+                nextV[i] = s;
+            }
+            const norm = Math.hypot(...nextV) || 1e-12;
+            for (let i = 0; i < N; i++) v[i] = nextV[i] / norm;
+        }
+
+        let lambda = 0;
+        for (let i = 0; i < N; i++) {
+            let s = 0;
+            for (let j = 0; j < N; j++) s += C_work[i][j] * v[j];
+            lambda += v[i] * s;
+        }
+        const sigma = Math.sqrt(Math.max(0, lambda));
+        singularValues.push(sigma);
+        V.push(v);
+
+        const u = new Float64Array(N);
+        if (sigma > 1e-9) {
+            for (let r = 0; r < N; r++) {
+                let s = 0;
+                for (let c = 0; c < N; c++) s += M[r][c] * v[c];
+                u[r] = s / sigma;
+            }
+        }
+        U.push(u);
+
+        for (let i = 0; i < N; i++) {
+            for (let j = 0; j < N; j++) {
+                C_work[i][j] -= lambda * v[i] * v[j];
+            }
+        }
+    }
+
+    return { U, V, singularValues, totalEnergy };
+}
+
+function reconstructSVD(svdData, k) {
+    const Mk = Array.from({length: N}, () => new Float64Array(N));
+    let energyK = 0;
+    for (let comp = 0; comp < k; comp++) {
+        const sigma = svdData.singularValues[comp];
+        const u = svdData.U[comp];
+        const v = svdData.V[comp];
+        energyK += sigma * sigma;
+        for (let i = 0; i < N; i++) {
+            const us = u[i] * sigma;
+            for (let j = 0; j < N; j++) {
+                Mk[i][j] += us * v[j];
+            }
+        }
+    }
+    return { Mk, ratio: (energyK / svdData.totalEnergy) * 100 };
+}
+
+let currentSim, currentSVD, currentDisp;
+
+function updateBio() {
+    const dRatio = parseFloat(document.getElementById('dRatioSlider').value);
+    const feed = parseFloat(document.getElementById('feedSlider').value);
+    const kill = parseFloat(document.getElementById('killSlider').value);
+
+    document.getElementById('dRatioVal').textContent = dRatio.toFixed(1);
+    document.getElementById('feedVal').textContent = feed.toFixed(3);
+    document.getElementById('killVal').textContent = kill.toFixed(3);
+
+    currentSim = simulateMorphogenesis(dRatio, feed, kill);
+    currentSVD = computeSVD(currentSim.u, 15);
+    currentDisp = dispersionCurve(dRatio, feed, kill);
+
+    const [[j11, j12], [j21, j22]] = currentDisp.J;
+
+    document.getElementById('diagSummary').innerHTML = `
+        <div class="diag-box">
+            <strong>Jacobiana Local J (Linealización)</strong>
+            [ ${j11.toFixed(3)} &nbsp; ${j12.toFixed(3)} ]<br>
+            [ ${j21.toFixed(3)} &nbsp; ${j22.toFixed(3)} ]
+        </div>
+        <div class="diag-box">
+            <strong>Difusividades (D<sub>u</sub>, D<sub>v</sub>)</strong>
+            D<sub>u</sub> = ${Du.toFixed(2)} &nbsp;|&nbsp; D<sub>v</sub> = ${currentSim.Dv.toFixed(2)}<br>
+            Relación D<sub>v</sub>/D<sub>u</sub> = ${dRatio.toFixed(1)}
+        </div>
+        <div class="diag-box">
+            <strong>Modo Crítico de Turing</strong>
+            q² crítica ≈ ${currentDisp.peakQ2.toFixed(3)}<br>
+            Tasa de crecimiento máx ≈ ${currentDisp.peakGrowth.toFixed(4)}
+        </div>
+    `;
+
+    const baseLayout = {
+        paper_bgcolor: 'rgba(0,0,0,0)',
+        plot_bgcolor: 'rgba(0,0,0,0)',
+        font: { color: '#f8fafc' },
+        margin: { l: 48, r: 20, t: 20, b: 42 }
+    };
+
+    Plotly.react('plotPattern', [{
+        z: currentSim.u.map(r => Array.from(r)),
+        type: 'heatmap',
+        colorscale: 'Viridis',
+        colorbar: { title: 'u(x,y)' }
+    }], {
+        ...baseLayout,
+        xaxis: { title: 'Posición x (celdas)', gridcolor: '#2c3b52' },
+        yaxis: { title: 'Posición y (celdas)', gridcolor: '#2c3b52' }
+    });
+
+    Plotly.react('plotDispersion', [{
+        x: currentDisp.q2Vals,
+        y: currentDisp.maxReVals,
+        mode: 'lines',
+        line: { color: '#34d399', width: 2.5 }
+    }], {
+        ...baseLayout,
+        xaxis: { title: 'Número de onda al cuadrado q²', gridcolor: '#2c3b52' },
+        yaxis: { title: 'Re(μ(q²))', gridcolor: '#2c3b52', zerolinecolor: '#f87171' }
+    });
+
+    Plotly.react('plotSingular', [{
+        x: currentSVD.singularValues.map((_, idx) => `σ_${idx + 1}`),
+        y: currentSVD.singularValues,
+        type: 'bar',
+        marker: { color: '#38bdf8' }
+    }], {
+        ...baseLayout,
+        xaxis: { title: 'Índice singular r', gridcolor: '#2c3b52' },
+        yaxis: { title: 'Valor singular σ_r', gridcolor: '#2c3b52' }
+    });
+
+    updateSVDBio();
+}
+
+function updateSVDBio() {
+    const k = parseInt(document.getElementById('rankSlider').value, 10);
+    document.getElementById('rankVal').textContent = k;
+
+    const { Mk, ratio } = reconstructSVD(currentSVD, k);
+
+    Plotly.react('plotSvd', [{
+        z: Mk.map(r => Array.from(r)),
+        type: 'heatmap',
+        colorscale: 'Viridis',
+        colorbar: { title: `u_${k}(x,y)` }
+    }], {
+        paper_bgcolor: 'rgba(0,0,0,0)',
+        plot_bgcolor: 'rgba(0,0,0,0)',
+        font: { color: '#f8fafc' },
+        margin: { l: 48, r: 20, t: 20, b: 42 },
+        xaxis: { title: `X (Energía SVD: ${ratio.toFixed(1)}%)`, gridcolor: '#2c3b52' },
+        yaxis: { title: 'Y (celdas)', gridcolor: '#2c3b52' }
+    });
+}
+
+['dRatioSlider', 'feedSlider', 'killSlider'].forEach(id => {
+    document.getElementById(id).addEventListener('input', updateBio);
+});
+document.getElementById('rankSlider').addEventListener('input', updateSVDBio);
+
+updateBio();
+</script>
+</body>
+</html>
